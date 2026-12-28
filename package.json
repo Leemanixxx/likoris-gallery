@@ -1,0 +1,14 @@
+{
+  "name": "likoris-gallery",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node prepare.cjs"
+  },
+  "dependencies": {
+    "@netlify/blobs": "11.1.15"
+  }
+}
