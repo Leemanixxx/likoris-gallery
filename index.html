@@ -326,12 +326,14 @@ $('supportButton').onclick=()=>{
 $('closeSupport').onclick=()=>$('supportNotice').close();
 const phoneViewer=$('phoneViewer');
 const phoneFrames=[{"index":0,"focus":0.5},{"index":1,"focus":0.55},{"index":1,"focus":0.45}];
+for(let n=4;n<=17;n++)phoneFrames.push({url:'photos/phone-'+n+'.webp',size:n<12?'1080 × 1920':'1152 × 2048'});
 let phoneLikes=new Set(),phoneFavorites=new Set();
 
 try{phoneFavorites=new Set(JSON.parse(localStorage.getItem('likoris-phone-favorites')||'[]'))}catch{}
 const bookmark='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>';
 let phoneReady=null;
 function makePhoneWallpaper(frame){
+  if(frame.url)return Promise.resolve(frame.url);
   return new Promise((resolve,reject)=>{
     const img=new Image();
     img.onload=()=>{
@@ -377,6 +379,7 @@ phoneFrames.forEach((frame,i)=>{
   card.querySelector('.phone-open').onclick=async()=>{
     try{
       const urls=await preparePhones();$('phoneViewerImage').src=urls[i];$('phoneViewerImage').alt='Phone wallpaper '+pad(i+1);
+      phoneViewer.querySelector('.tools .eyebrow').textContent=frame.size||'1080 × 1920';
       $('phoneLabel').textContent='PHONE WALLPAPER / '+pad(i+1);
       $('phoneViewerDownload').href=urls[i];$('phoneViewerDownload').download='phantom-blade-zero-phone-'+pad(i+1)+'.webp';
       $('phoneViewerDownload').dataset.phoneIndex=String(i);

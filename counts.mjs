@@ -1,4 +1,4 @@
-const itemPattern=/^(frame-(0[1-9]|[1-9][0-9]{1,3})|phone-0[1-3])$/;
+const itemPattern=/^(frame-(0[1-9]|[1-9][0-9]{1,3})|phone-(0[1-9]|1[0-7]))$/;
 const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const reply=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 
@@ -22,7 +22,7 @@ export async function handleCounts(request,store){
     }else return reply({error:'Invalid action'},400);
   }
   const result={};
-  for(let i=1;i<=3;i++)result['phone-0'+i]={likes:0,downloads:0,liked:false};
+  for(let i=1;i<=17;i++)result['phone-'+String(i).padStart(2,'0')]={likes:0,downloads:0,liked:false};
   for(const kind of ['likes','downloads']){
     const {blobs}=await store.list({prefix:kind+'/'});
     for(const {key} of blobs){
