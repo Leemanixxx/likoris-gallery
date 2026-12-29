@@ -325,34 +325,18 @@ $('supportButton').onclick=()=>{
 };
 $('closeSupport').onclick=()=>$('supportNotice').close();
 const phoneViewer=$('phoneViewer');
-const phoneFrames=[{"index":0,"focus":0.5},{"index":1,"focus":0.55},{"index":1,"focus":0.45}];
+const phoneFrames=[];
 for(let n=4;n<=17;n++)phoneFrames.push({url:'photos/phone-'+n+'.webp',size:n<12?'1080 × 1920':'1152 × 2048'});
 let phoneLikes=new Set(),phoneFavorites=new Set();
 
 try{phoneFavorites=new Set(JSON.parse(localStorage.getItem('likoris-phone-favorites')||'[]'))}catch{}
 const bookmark='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>';
 let phoneReady=null;
-function makePhoneWallpaper(frame){
-  if(frame.url)return Promise.resolve(frame.url);
-  return new Promise((resolve,reject)=>{
-    const img=new Image();
-    img.onload=()=>{
-      const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1920;
-      const ctx=canvas.getContext('2d');if(!ctx){reject(new Error('Canvas unavailable'));return}
-      const ratio=1080/1920;
-      let sw=img.naturalWidth,sh=img.naturalHeight;
-      if(sw/sh>ratio)sw=sh*ratio;else sh=sw/ratio;
-      const sx=(img.naturalWidth-sw)*frame.focus,sy=(img.naturalHeight-sh)/2;
-      ctx.drawImage(img,sx,sy,sw,sh,0,0,1080,1920);
-      canvas.toBlob(blob=>blob?resolve(URL.createObjectURL(blob)):reject(new Error('Image export failed')),'image/webp',.94);
-    };
-    img.onerror=reject;img.src=images[frame.index];
-  });
-}
 function preparePhones(){
-  if(!phoneReady)phoneReady=Promise.all(phoneFrames.map(makePhoneWallpaper)).then(urls=>{
-    urls.forEach((url,i)=>{
-      const card=$('phoneGrid').children[i];
+  if(!phoneReady)phoneReady=Promise.all(phoneFrames.map(frame=>frame.url)).then(urls=>{
+    urls.forEach((url,pos)=>{
+      const i=pos+3;
+      const card=$('phoneGrid').children[pos];
       card.querySelector('img').src=url;
       const link=card.querySelector('.phone-download');link.href=url;link.download='phantom-blade-zero-phone-'+pad(i+1)+'.webp';link.setAttribute('aria-disabled','false');
     });
@@ -360,7 +344,8 @@ function preparePhones(){
   }).catch(error=>{phoneReady=null;console.error(error);throw error});
   return phoneReady;
 }
-phoneFrames.forEach((frame,i)=>{
+phoneFrames.forEach((frame,pos)=>{
+  const i=pos+3;
   const card=document.createElement('article');card.className='phone-card';
   card.innerHTML='<button class="phone-open" aria-label="Preview phone wallpaper '+pad(i+1)+'"><span class="phone-image"><img alt="Phone wallpaper '+pad(i+1)+'"></span><span class="caption">PHONE / '+pad(i+1)+'</span></button><div class="phone-reactions"><button class="phone-reaction phone-like" aria-label="Like phone wallpaper '+pad(i+1)+'" aria-pressed="'+phoneLikes.has(i)+'">'+heart+'<span>'+Number(phoneLikes.has(i))+'</span></button><button class="phone-reaction phone-favorite" aria-label="Favorite phone wallpaper '+pad(i+1)+'" aria-pressed="'+phoneFavorites.has(i)+'">'+bookmark+'</button></div><a class="phone-download" aria-disabled="true" download>↓ Download</a>';
   function bindReaction(selector,set,key){
@@ -378,11 +363,11 @@ phoneFrames.forEach((frame,i)=>{
   const img=card.querySelector('img');img.src=images[frame.index];img.style.objectPosition=(frame.focus*100)+'% center';
   card.querySelector('.phone-open').onclick=async()=>{
     try{
-      const urls=await preparePhones();$('phoneViewerImage').src=urls[i];$('phoneViewerImage').alt='Phone wallpaper '+pad(i+1);
+      const urls=await preparePhones();$('phoneViewerImage').src=urls[pos];$('phoneViewerImage').alt='Phone wallpaper '+pad(i+1);
       phoneViewer.querySelector('.tools .eyebrow').textContent=frame.size||'1080 × 1920';
       $('phoneLabel').textContent='PHONE WALLPAPER / '+pad(i+1);
-      $('phoneViewerDownload').href=urls[i];$('phoneViewerDownload').download='phantom-blade-zero-phone-'+pad(i+1)+'.webp';
-      $('phoneViewerDownload').dataset.phoneIndex=String(i);
+      $('phoneViewerDownload').href=urls[pos];$('phoneViewerDownload').download='phantom-blade-zero-phone-'+pad(i+1)+'.webp';
+      $('phoneViewerDownload').dataset.phoneIndex=String(pos);
       if(!phoneViewer.open)phoneViewer.showModal();
     }catch{}
   };
@@ -656,7 +641,8 @@ cards.forEach((card,i)=>{
   like.innerHTML=heart+'<span>0</span>';
   actions.append(count,like,favorite);card.append(actions);paintFrameLike(i);
 });
-[...$('phoneGrid').children].forEach((card,i)=>{
+[...$('phoneGrid').children].forEach((card,pos)=>{
+    const i=pos+3;
   const like=card.querySelector('.phone-like');like.dataset.item=itemId('phone',i);
   const count=document.createElement('span');count.className='phone-download-count';count.title='Downloads';
   count.innerHTML=downloadIcon+'<span>0</span>';card.querySelector('.phone-reactions').prepend(count);
@@ -664,7 +650,7 @@ cards.forEach((card,i)=>{
 let phoneDownloads={};
 
 function paintLocalPhoneDownloads(){
-  [...$('phoneGrid').children].forEach((card,i)=>card.querySelector('.phone-download-count span').textContent=Number(phoneDownloads[i]||0));
+  [...$('phoneGrid').children].forEach((card,i)=>card.querySelector('.phone-download-count span').textContent=Number(phoneDownloads[i+3]||0));
 }
 paintLocalPhoneDownloads();
 function applyShared(data){
@@ -677,7 +663,8 @@ function applyShared(data){
     if(s.liked)frameLikes.add(frameIds[i]-1);else frameLikes.delete(frameIds[i]-1);
     paintFrameLike(i);card.querySelector('.frame-like span').textContent=Number(s.likes)||0;
   });
-  [...$('phoneGrid').children].forEach((card,i)=>{
+  [...$('phoneGrid').children].forEach((card,pos)=>{
+    const i=pos+3;
     const s=data[itemId('phone',i)]||{};
     if(s.liked)phoneLikes.add(i);else phoneLikes.delete(i);
     const like=card.querySelector('.phone-like');like.setAttribute('aria-pressed',String(!!s.liked));
@@ -730,7 +717,7 @@ document.addEventListener('click',e=>{
   else{
     const i=link.id==='phoneViewerDownload'?Number(link.dataset.phoneIndex):[...$('phoneGrid').children].indexOf(link.closest('.phone-card'));
     if(!Number.isInteger(i)||i<0)return;
-    item=itemId('phone',i);
+    item=itemId('phone',i+3);
 
   }
   if(statsConnected)enqueueStats({action:'download',item,event:makeId()});
